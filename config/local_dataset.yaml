@@ -1,0 +1,14 @@
+dataset:
+  root: data/road_dataset
+  splits: [train, val]
+  image_extensions: [.jpg, .jpeg, .png]
+expected:                       # notebook asserts these; set null to skip
+  train: {images: 7000, empty_labels: 184}
+  val:   {images: 1000, empty_labels: 12}
+validation:
+  seed: 0
+  n_random_overlays: 8
+  n_extreme_overlays: 4         # per extreme type (largest / smallest polygon)
+  n_empty_overlays: 4
+  tiny_polygon_area_frac: 0.001 # polygons below this fraction of the image count as "tiny"
+  overlay_max_width: 640

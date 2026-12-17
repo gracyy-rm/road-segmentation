@@ -123,12 +123,12 @@ RoadSegmentation_Seg/
 Build `src/validate_dataset.py`, `config/local_dataset.yaml`, `notebooks/01_validate_dataset.ipynb`.
 
 **Done when:**
-- [ ] `config/local_dataset.yaml` points at `data/road_dataset`
-- [ ] `src/validate_dataset.py` checks: image↔label pairing, class IDs, coordinate range, ≥ 3 points, empty-label count, polygons per image, polygon-area stats
-- [ ] Notebook runs top to bottom in `.venv` with **zero** format errors and reproduces §3: 7000/1000 images, 184/12 empty labels
-- [ ] Notebook shows random overlays plus extreme cases (largest/smallest polygons, empty-label images)
+- [x] `config/local_dataset.yaml` points at `data/road_dataset`
+- [x] `src/validate_dataset.py` checks: image↔label pairing, class IDs, coordinate range, ≥ 3 points, empty-label count, polygons per image, polygon-area stats
+- [x] Notebook runs top to bottom in `.venv` with **zero** format errors and reproduces §3: 7000/1000 images, 184/12 empty labels
+- [x] Notebook shows random overlays plus extreme cases (largest/smallest polygons, empty-label images)
 - [ ] You have eyeballed the overlays and they look right
-- [ ] Notebook outputs are small (no multi-MB embedded outputs)
+- [x] Notebook outputs are small (no multi-MB embedded outputs)
 - [ ] PR merged, branch deleted
 
 ### Step 2 — Notebook 02: visualize the dataloader (local, CPU) — branch `feat/dataloader-notebook`
