@@ -1,0 +1,4 @@
+# Local notebook tooling (not needed on Kaggle).
+-r requirements.txt
+ipykernel>=6.29
+jupyter>=1.0
