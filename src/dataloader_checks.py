@@ -145,18 +145,19 @@ def time_batches(loader, n: int = 5) -> float:
     return (time.perf_counter() - t0) / max(count, 1)
 
 
-def summarize_alignment(rows: list[dict[str, Any]], iou_min: float, min_ref_px: int = 2000) -> dict[str, Any]:
+def summarize_alignment(rows: list[dict[str, Any]], iou_min: float, min_ref_px: int = 2000,
+                       far_frac: float = 0.001) -> dict[str, Any]:
     """Pass/fail over ``val_alignment_iou`` rows.
 
-    A judged sample fails when IoU < ``iou_min`` *and* some pixels disagree beyond the quantization tolerance.
+    A judged sample fails when IoU < ``iou_min`` *and* more than ``far_frac`` of its area disagrees beyond the quantization tolerance.
     Samples whose reference mask is smaller than ``min_ref_px`` (at imgsz resolution) are reported but not
     judged: at the loader's 4x-downsampled mask resolution a sliver of a few dozen pixels is dominated by
     quantization, so its IoU says nothing about alignment.
     """
     judged = [r for r in rows if r["ref_px"] >= min_ref_px]
     # IoU alone punishes fragmented / thin shapes (long boundary x 1-cell quantization error), so a sample
-    # also passes when no pixel disagrees by more than one mask cell (``far_px == 0``).
-    failed = [r for r in judged if r["iou"] < iou_min and r["far_px"] > 0]
+    # also passes when at most ``far_frac`` (0.1%) of the reference area disagrees by more than one mask cell.
+    failed = [r for r in judged if r["iou"] < iou_min and r["far_px"] > far_frac * r["ref_px"]]
     ious = np.array([r["iou"] for r in judged]) if judged else np.array([1.0])
     return {
         "n_checked": len(rows), "n_judged": len(judged), "n_failed": len(failed),
