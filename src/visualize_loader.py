@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import random
 from pathlib import Path
 from typing import Any
 
@@ -17,8 +18,24 @@ def create_segment_dataloader(
     batch_size: int = 8,
     imgsz: int = 640,
     workers: int = 2,
+    shuffle: bool = False,
+    seed: int | None = None,
 ):
-    """Build an Ultralytics segmentation dataset and dataloader for a given split ('train' or 'val')."""
+    """Build an Ultralytics segmentation dataset and dataloader for a given split ('train' or 'val').
+
+    Notes:
+      - Class names are hard-coded to a single class ``{0: "road"}`` (this project is single-class).
+      - ``seed`` seeds python/numpy/torch so that augmentation (mosaic, HSV, flip, scale) is reproducible
+        when ``workers=0``. Different seeds give different augmented batches.
+      - ``shuffle`` only changes the sampling order; Ultralytics uses a fixed generator seed for it, so the
+        order is the same on every run. Vary ``seed`` for different *augmentations*, not different images.
+      - Mask layout differs by split: train batches carry one index-encoded (overlap) mask per image,
+        val batches carry one binary mask per instance (see ``render_batch_overlays``).
+    """
+    if seed is not None:
+        random.seed(seed)
+        np.random.seed(seed)
+        torch.manual_seed(seed)
     overrides = {
         "model": "yolo11n-seg.pt",
         "data": str(dataset_yaml),
@@ -39,7 +56,7 @@ def create_segment_dataloader(
         rect=False,
         stride=32,
     )
-    dataloader = build_dataloader(dataset, batch=batch_size, workers=workers, shuffle=False, rank=-1)
+    dataloader = build_dataloader(dataset, batch=batch_size, workers=workers, shuffle=shuffle, rank=-1)
     return dataloader
 
 def _denormalize_image(img_tensor: torch.Tensor) -> np.ndarray:
@@ -57,8 +74,14 @@ def render_batch_overlays(
     batch: dict[str, Any],
     save_dir: Path,
     prefix: str,
+    overlap_masks: bool | None = None,
 ) -> list[Path]:
-    """Render ground-truth segmentation overlays and save images."""
+    """Render ground-truth segmentation overlays and save images.
+
+    ``overlap_masks`` says how ``batch["masks"]`` is laid out: True = one index-encoded mask per image
+    (train batches), False = one binary mask per instance selected through ``batch_idx`` (val batches).
+    None guesses from the shapes, which is ambiguous when #instances == #images, so pass it when known.
+    """
 
     save_dir.mkdir(parents=True, exist_ok=True)
 
@@ -98,7 +121,12 @@ def render_batch_overlays(
                 )
 
             # Case 1: Overlap masks - one mask per image
-            if masks.shape[0] == num_items and masks.shape[0] != num_instances:
+            is_overlap = overlap_masks if overlap_masks is not None else (
+                masks.shape[0] == num_items and masks.shape[0] != num_instances
+            )
+            if is_overlap:
+                if masks.shape[0] != num_items:
+                    raise ValueError(f"overlap_masks=True but masks has {masks.shape[0]} entries for {num_items} images")
                 combined = (masks[i] > 0).numpy().astype(np.uint8)
 
             # Case 2: Individual masks - one mask per instance

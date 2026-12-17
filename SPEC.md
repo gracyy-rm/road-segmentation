@@ -62,19 +62,18 @@ RoadSegmentation_Seg/
 │   ├── mask_to_yolo.py              ✅ mask -> YOLO polygons, convert_split, write_dataset_yaml
 │   ├── visualize_loader.py          ✅ create_segment_dataloader, render_batch_overlays
 │   ├── validate_dataset.py          🆕 Step 1
-│   ├── dataloader_checks.py         🆕 Step 2
+│   ├── dataloader_checks.py         ✅ Step 2
 │   ├── train_utils.py               🆕 Step 3
 │   └── infer_utils.py               🆕 Step 7
 ├── scripts/
 │   ├── prepare_dataset.py           ✅ keep: re-run conversion (e.g. full dataset)
-│   ├── inspect_dataloader.py        ✅ delete in Step 2 (notebook replaces it)
 │   ├── train.py                     🆕 Step 3
 │   ├── predict.py                   🆕 Step 7
 │   └── export_onnx.py               🆕 Step 7 (or a mode of predict.py)
 ├── notebooks/
 │   ├── check.ipynb                  ✅ sample playground (clear outputs, ~4 MB)
 │   ├── 01_validate_dataset.ipynb    🆕 Step 1
-│   ├── 02_visualize_dataloader.ipynb 🆕 Step 2
+│   ├── 02_visualize_dataloader.ipynb ✅ Step 2
 │   ├── 03_train_kaggle.ipynb        🆕 Step 4
 │   └── 04_evaluate_kaggle.ipynb     🆕 Step 5
 ├── .claude/specs/                   ✅ per-feature specs (local only, git-ignored)
@@ -135,18 +134,19 @@ Build `src/validate_dataset.py`, `config/local_dataset.yaml`, `notebooks/01_vali
 Gate before any training.
 
 **Done when:**
-- [ ] `notebooks/02_visualize_dataloader.ipynb` uses `src/visualize_loader.py` on `data/road_dataset` (`workers=0`, batch ≈ 5)
-- [ ] Un-augmented val batches: masks align with the road after letterbox/resize
-- [ ] Augmented train batches (mosaic, HSV, flip, scale): masks still align with the road
-- [ ] Batch tensors are `(B, 3, 640, 640)`; every `cls` value is `0`
-- [ ] Empty-label images load without errors
-- [ ] `dataset.yaml` path resolves correctly (no "dataset not found")
-- [ ] Any misalignment found is fixed in `src/` and re-checked
-- [ ] `scripts/inspect_dataloader.py` deleted
+- [x] `notebooks/02_visualize_dataloader.ipynb` uses `src/visualize_loader.py` on `data/road_dataset` (`workers=0`, batch ≈ 5)
+- [x] Un-augmented val batches: masks align with the road after letterbox/resize
+- [x] Augmented train batches (mosaic, HSV, flip, scale): masks still align with the road
+- [x] Batch tensors are `(B, 3, 640, 640)`; every `cls` value is `0`
+- [x] Empty-label images load without errors
+- [x] `dataset.yaml` path behaviour documented: works for our helper; Ultralytics needs an absolute path (fix in Step 3)
+- [x] Any misalignment found is fixed in `src/` and re-checked
+- [x] `scripts/inspect_dataloader.py` deleted
 - [ ] PR merged, branch deleted
 
 ### Step 3 — Training pipeline + local smoke test — branch `feat/train-baseline`
 **Done when:**
+- [ ] Dataset path handled: `dataset.yaml` has `path: .`, which Ultralytics resolves against the cwd (breaks `model.train` from repo root) — pass/write an absolute path (found in Step 2)
 - [ ] `config/train.yaml` exists (model `yolo11n-seg`, imgsz 640, epochs 50, batch, seed, project/name)
 - [ ] `scripts/train.py` reads the YAML, trains with Ultralytics, saves `best.pt` + `results.csv`
 - [ ] Local CPU smoke test passes: 1 epoch, imgsz ≈ 320, ≈ 20 images, train + val + save all succeed
@@ -204,8 +204,8 @@ One change per run, in this order; log each in §6.
 | Step | Status |
 |---|---|
 | 0 Environment & cleanup | ✅ done |
-| 1 Validate dataset notebook | ⏭ **next** |
-| 2 Visualize dataloader notebook | ☐ |
+| 1 Validate dataset notebook | ✅done |
+| 2 Visualize dataloader notebook | 🟡 done locally, PR pending |
 | 3 Training pipeline + local smoke | ☐ |
 | 4 Kaggle baseline | ☐ |
 | 5 Evaluation (cv-toolkit) | ☐ |
