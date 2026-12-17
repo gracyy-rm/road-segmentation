@@ -22,3 +22,5 @@ review:                         # manual label review (notebooks/01b_review_labe
   fixes_file: config/label_fixes.yaml
   per_page: 12
   tile_width: 360
+clean:                          # output of scripts/build_clean_dataset.py
+  root: data/road_dataset_clean
