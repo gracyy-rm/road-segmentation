@@ -1,0 +1,9 @@
+extends: train.yaml
+data:
+  subset: {enabled: true, n_train: 16, n_val: 8, seed: 0}
+train:
+  imgsz: 320
+  epochs: 1
+  batch: 4
+  workers: 0
+  name: smoke

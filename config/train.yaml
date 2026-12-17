@@ -1,0 +1,16 @@
+data:
+  dataset_dir: data/road_dataset_clean   # Kaggle: /kaggle/input/<slug>/road_dataset_clean
+  copy_to: null                          # Kaggle: /kaggle/working/road_dataset_clean if input is read-only
+  subset: {enabled: false, n_train: 0, n_val: 0, seed: 0}
+model:
+  weights: yolo11n-seg.pt                # downloaded on first use (needs internet)
+train:
+  imgsz: 640
+  epochs: 50
+  batch: 16
+  workers: 2
+  device: auto                           # auto -> 0 if CUDA else cpu
+  seed: 0
+  patience: 20
+  project: runs/train                    # Kaggle: /kaggle/working/runs/train
+  name: baseline
