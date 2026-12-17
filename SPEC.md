@@ -6,6 +6,8 @@ This file is the single source of truth. Work the steps in order. A step is fini
 
 Legend: `[x]` done and verified · `[ ]` to do.
 
+**Detailed per-feature specs** (design, tasks, acceptance, risks) are kept **locally** in `.claude/specs/` (git-ignored, not on GitHub): `01-validate-dataset` … `08-package-report`, plus a `README.md` index.
+
 ---
 
 ## 1. Working agreement
@@ -44,33 +46,45 @@ RoadSegmentation_Seg/
 ├── README.md                        🆕 Step 8
 ├── requirements.txt                 ✅ core deps (no torch; Kaggle has its own)
 ├── requirements-dev.txt             ✅ + jupyter/ipykernel for local notebooks
+├── requirements-export.txt          🆕 Step 7: onnx, onnxruntime
 ├── .gitignore                       ✅
 ├── config/
 │   ├── sample.yaml                  ✅ local sample (data/sample -> runs/sample_yolo_out)
 │   ├── kaggle.yaml                  ✅ Kaggle paths for raw -> YOLO conversion
-│   ├── local_dataset.yaml           🆕 Step 1: points at data/road_dataset
-│   └── train.yaml                   🆕 Step 3: model / imgsz / epochs / batch / seed
+│   ├── local_dataset.yaml           🆕 Step 1 (+ dataloader block in Step 2)
+│   ├── train.yaml                   🆕 Step 3: model / imgsz / epochs / batch / seed
+│   ├── train_smoke.yaml             🆕 Step 3: tiny CPU config
+│   ├── train_kaggle.yaml            🆕 Step 4: Kaggle paths
+│   ├── predict.yaml                 🆕 Step 7
+│   └── experiments/                 🆕 Step 6: one small yaml per experiment
 ├── src/
 │   ├── __init__.py                  ✅
 │   ├── mask_to_yolo.py              ✅ mask -> YOLO polygons, convert_split, write_dataset_yaml
 │   ├── visualize_loader.py          ✅ create_segment_dataloader, render_batch_overlays
-│   └── validate_dataset.py          🆕 Step 1
+│   ├── validate_dataset.py          🆕 Step 1
+│   ├── dataloader_checks.py         🆕 Step 2
+│   ├── train_utils.py               🆕 Step 3
+│   └── infer_utils.py               🆕 Step 7
 ├── scripts/
 │   ├── prepare_dataset.py           ✅ keep: re-run conversion (e.g. full dataset)
 │   ├── inspect_dataloader.py        ✅ delete in Step 2 (notebook replaces it)
 │   ├── train.py                     🆕 Step 3
-│   └── predict.py                   🆕 Step 7
+│   ├── predict.py                   🆕 Step 7
+│   └── export_onnx.py               🆕 Step 7 (or a mode of predict.py)
 ├── notebooks/
 │   ├── check.ipynb                  ✅ sample playground (clear outputs, ~4 MB)
 │   ├── 01_validate_dataset.ipynb    🆕 Step 1
 │   ├── 02_visualize_dataloader.ipynb 🆕 Step 2
-│   └── 03_train_kaggle.ipynb        🆕 Step 4
+│   ├── 03_train_kaggle.ipynb        🆕 Step 4
+│   └── 04_evaluate_kaggle.ipynb     🆕 Step 5
+├── .claude/specs/                   ✅ per-feature specs (local only, git-ignored)
+├── docs/REPORT.md                   🆕 Step 8
 ├── assets/model_architecture.png    ✅
 └── data/ runs/ .venv/ *.pt          ✅ git-ignored, local only
 ```
 
 **Local data (git-ignored)**
-- `data/road_dataset/` — validated 8k YOLO-seg dataset (7000 train / 1000 val)
+- `data/road_dataset/` — validated YOLO-seg dataset (7000 train / 1000 val; full BDD100K seg split)
 - `data/sample/` — 5 train + 5 val raw images with masks, for sample tests
 - `.venv/` — Python 3.11, CPU `torch` 2.16, `ultralytics` 8.4, `opencv`, Jupyter; notebook kernel **"Python (road-seg .venv)"**
 
@@ -87,7 +101,8 @@ RoadSegmentation_Seg/
 - Overlays on 4 images (city, highway, rain, night) looked correct.
 - `dataset.yaml` has `path: .` — resolve to an absolute path (or run from the dataset dir).
 - Kaggle input is read-only → Ultralytics cannot write `labels/*.cache` there (warning only); copy to `/kaggle/working` if it causes trouble.
-- This is an 8k **subset** of BDD100K; the full conversion is only needed if the 8k baseline is data-limited (Step 6).
+- 7000 train / 1000 val matches the **complete official BDD100K segmentation train/val split** (verify against the BDD100K docs). There is no larger segmentation-mask set to convert; more data would mean a different label type (e.g. drivable-area), i.e. a different task.
+- The official val set is used for model selection *and* reporting unless a held-out policy is adopted (open question in local spec `06-improve`).
 
 ---
 
@@ -163,7 +178,7 @@ One change per run, in this order; log each in §6.
 - [ ] Higher resolution tried (imgsz 800/960; BDD is 1280×720)
 - [ ] Augmentation tuning tried (HSV for night, mosaic off in last epochs)
 - [ ] Label fixes from Step 5 applied (epsilon, min area, polygon merging) if warranted
-- [ ] Full BDD100K conversion done **only if** the 8k set is shown to be the bottleneck
+- [ ] Held-out policy decided (see local spec `06-improve`)
 - [ ] Best model chosen with a clear comparison table
 - [ ] Stop rule: halt after two experiments that each give < 1% IoU gain
 
@@ -198,7 +213,7 @@ One change per run, in this order; log each in §6.
 | 7 Export & inference | ☐ |
 | 8 Package & report | ☐ |
 
-Already true before Step 1: mask→YOLO conversion (`src/mask_to_yolo.py`), prep script, dataloader helper (`src/visualize_loader.py`), and an 8k converted dataset that has been spot-validated (§3). Step 1 turns that spot-check into a repeatable notebook.
+Already true before Step 1: mask→YOLO conversion (`src/mask_to_yolo.py`), prep script, dataloader helper (`src/visualize_loader.py`), and a converted dataset that has been spot-validated (§3). Step 1 turns that spot-check into a repeatable notebook.
 
 ## 6. Results table (fill as you go)
 
