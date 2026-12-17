@@ -2,7 +2,52 @@
 # drop: images excluded from the cleaned dataset. reviewed: images already looked at.
 drop:
   train: []
-  val: []
+  val:
+  - 7d209219-ccdc1a09
+  - 8221f03e-7a27e32f
+  - 8b8b26ce-00000000
+  - 8df81748-4fe371e7
+  - 923d6a65-e4fe1dae
+  - 99bf045b-52568680
+  - 99e65b79-72f54fd5
+  - a94afbe0-6cdea075
+  - a98e2bc9-9e2a0b07
+  - ff55861e-a06b953c
+  - ff7b98c7-3cb964ac
 reviewed:
   train: []
-  val: []
+  val:
+  - 7d209219-ccdc1a09
+  - 7e365190-9193658c
+  - 7f9b5613-3947db2f
+  - 80985724-bc3fece0
+  - 81ef1126-8b611993
+  - 8221f03e-7a27e32f
+  - 82d184d4-00000000
+  - 830c6cb2-6b35fcf9
+  - 879b4c0b-95afdfcf
+  - 8b8b26ce-00000000
+  - 8c51607c-e71801fd
+  - 8ccbdb22-00000000
+  - 8df81748-4fe371e7
+  - 90e6223b-00000000
+  - 923d6a65-e4fe1dae
+  - 95a6f8ce-f70d000a
+  - 96dd1db0-e186788a
+  - 98315875-2c8d6266
+  - 98315875-8fafca70
+  - 99bf045b-52568680
+  - 99e65b79-72f54fd5
+  - 9b2db8cb-00000000
+  - 9b76b723-bb6302a3
+  - 9b8b2726-271ecd41
+  - 9b970e47-8aaeb7ed
+  - 9f58d3ca-a9f45811
+  - 9f86f51c-3a4480a8
+  - a1b929da-adb10837
+  - a1ce7d45-2f62d29f
+  - a91b7555-00000070
+  - a94afbe0-6cdea075
+  - a98e2bc9-9e2a0b07
+  - ff55861e-a06b953c
+  - ff7b98c7-3cb964ac
