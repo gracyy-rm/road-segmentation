@@ -211,3 +211,53 @@ def make_montage(tiles: list[np.ndarray], cols: int = 4, tile_width: int = 320, 
         row += [np.zeros_like(row[0])] * (cols - len(row))
         rows.append(np.hstack(row))
     return np.vstack(rows)
+
+
+# ---------------------------------------------------------------------------
+# Suspect-label EDA: heuristics that flag labels which are well-formed but
+# probably wrong (e.g. road covering the sky, road missing). Report only.
+# ---------------------------------------------------------------------------
+SUSPECT_RULES = ["empty", "huge_area", "reaches_top", "tiny_area", "low_reach"]
+
+
+def image_features(report: SplitReport) -> list[dict]:
+    """Per-image geometry features (normalized units) for every image that has a label file."""
+    rows = []
+    for stem in report.stems:
+        polys = parse_label_file(report.label_dir / f"{stem}.txt").polygons
+        areas = [polygon_area(p) for p in polys]
+        ys = [y for p in polys for _, y in p]
+        rows.append({
+            "stem": stem,
+            "n_polygons": len(polys),
+            "total_area": sum(areas),
+            "max_area": max(areas, default=0.0),
+            "top_y": min(ys, default=np.nan),      # highest road point (0 = top of frame)
+            "bottom_y": max(ys, default=np.nan),   # lowest road point (1 = bottom of frame)
+        })
+    return rows
+
+
+def flag_suspects(rows: list[dict], cfg: dict) -> list[dict]:
+    """Add boolean columns for each rule in SUSPECT_RULES plus `any_flag` and `any_non_empty_flag`.
+
+    empty        no road polygon at all
+    huge_area    total road area > cfg['huge_total_area']      (road swallowing buildings/sky)
+    reaches_top  road point above cfg['reaches_top_y']          (road above the horizon)
+    tiny_area    0 < total road area < cfg['tiny_total_area']   (almost no road labelled)
+    low_reach    road never gets below cfg['low_reach_y']       (road absent near the camera)
+    """
+    out = []
+    for r in rows:
+        has = r["n_polygons"] > 0
+        f = dict(r)
+        f["empty"] = not has
+        f["huge_area"] = has and r["total_area"] > cfg["huge_total_area"]
+        f["reaches_top"] = has and r["top_y"] < cfg["reaches_top_y"]
+        f["tiny_area"] = has and r["total_area"] < cfg["tiny_total_area"]
+        f["low_reach"] = has and r["bottom_y"] < cfg["low_reach_y"]
+        f["n_flags"] = sum(f[k] for k in SUSPECT_RULES)
+        f["any_flag"] = f["n_flags"] > 0
+        f["any_non_empty_flag"] = any(f[k] for k in SUSPECT_RULES if k != "empty")
+        out.append(f)
+    return out

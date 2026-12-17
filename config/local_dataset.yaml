@@ -12,3 +12,9 @@ validation:
   n_empty_overlays: 4
   tiny_polygon_area_frac: 0.001 # polygons below this fraction of the image count as "tiny"
   overlay_max_width: 640
+suspect:                        # heuristics for labels that are well-formed but probably wrong
+  huge_total_area: 0.6          # total road > 60% of the frame
+  reaches_top_y: 0.1            # road point in the top 10% of the frame (sky)
+  tiny_total_area: 0.02         # non-empty but road < 2% of the frame
+  low_reach_y: 0.6              # road never extends below 60% of frame height
+  n_overlays_per_rule: 4
