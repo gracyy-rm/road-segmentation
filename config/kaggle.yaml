@@ -1,0 +1,15 @@
+dataset:
+  raw_images_dir: /kaggle/input/datasets/solesensei/solesensei_bdd100k/bdd100k_seg/bdd100k/seg/images
+  raw_masks_dir: /kaggle/input/datasets/solesensei/solesensei_bdd100k/bdd100k_seg/bdd100k/seg/labels
+  output_dir: /kaggle/working/road-segmentation/road_yolo_seg
+  image_extensions:
+  - .jpg
+  - .jpeg
+  - .png
+  mask_suffix: _train_id.png
+  mask_extension: null
+  link_images: false
+polygon:
+  road_class_id: 0
+  min_area_px: 25.0
+  approx_epsilon_ratio: 0.001

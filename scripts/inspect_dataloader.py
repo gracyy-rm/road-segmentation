@@ -15,7 +15,7 @@ from src.visualize_loader import create_segment_dataloader, render_batch_overlay
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Visualize YOLO segmentation dataloader batches.")
-    parser.add_argument("--config", type=Path, default=ROOT / "config.yaml", help="Path to YAML config.")
+    parser.add_argument("--config", type=Path, default=ROOT / "config" / "sample.yaml", help="Path to YAML config.")
     return parser.parse_args()
 
 
