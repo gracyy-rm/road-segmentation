@@ -202,7 +202,10 @@ def make_montage(tiles: list[np.ndarray], cols: int = 4, tile_width: int = 320, 
         h, w = t.shape[:2]
         t = cv2.resize(t, (tile_width, round(h * tile_width / w)), interpolation=cv2.INTER_AREA).copy()
         if labels:
-            cv2.putText(t, labels[i][:20], (4, 14), cv2.FONT_HERSHEY_SIMPLEX, 0.45, (255, 255, 255), 1, cv2.LINE_AA)
+            txt = labels[i][:40]
+            (tw, th_), _ = cv2.getTextSize(txt, cv2.FONT_HERSHEY_SIMPLEX, 0.5, 1)
+            cv2.rectangle(t, (0, 0), (tw + 8, th_ + 8), (0, 0, 0), -1)  # dark strip so text stays readable
+            cv2.putText(t, txt, (4, th_ + 3), cv2.FONT_HERSHEY_SIMPLEX, 0.5, (255, 255, 255), 1, cv2.LINE_AA)
         out.append(t)
     th = max(t.shape[0] for t in out)
     rows = []
