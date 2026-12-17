@@ -1,0 +1,14 @@
+# Core dependencies for road segmentation (YOLO-seg).
+#
+# torch / torchvision are intentionally NOT listed:
+#   - Kaggle already ships a CUDA build of torch.
+#   - Locally (no GPU) install the CPU build first:
+#       pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
+# Then: pip install -r requirements.txt
+
+ultralytics>=8.3
+opencv-python>=4.8
+numpy>=1.24
+pyyaml>=6.0
+pillow>=10.0
+matplotlib>=3.7
