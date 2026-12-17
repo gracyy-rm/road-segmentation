@@ -1,4 +1,4 @@
-# Label review decisions (edited by notebooks/01b_review_labels.ipynb).
+# Label review decisions (images excluded from the clean dataset).
 # drop: images excluded from the cleaned dataset. reviewed: images already looked at.
 drop:
   train:

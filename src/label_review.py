@@ -64,7 +64,7 @@ def load_fixes(path: Path) -> dict:
 def save_fixes(path: Path, fixes: dict) -> None:
     out = {k: {s: sorted(set(v)) for s, v in fixes[k].items()} for k in ("drop", "reviewed")}
     Path(path).write_text(
-        "# Label review decisions (edited by notebooks/01b_review_labels.ipynb).\n"
+        "# Label review decisions (images excluded from the clean dataset).\n"
         "# drop: images excluded from the cleaned dataset. reviewed: images already looked at.\n"
         + yaml.safe_dump(out, sort_keys=False, default_flow_style=False)
     )

@@ -18,7 +18,7 @@ suspect:                        # heuristics for labels that are well-formed but
   tiny_total_area: 0.02         # non-empty but road < 2% of the frame
   low_reach_y: 0.6              # road never extends below 60% of frame height
   n_overlays_per_rule: 4
-review:                         # manual label review (notebooks/01b_review_labels.ipynb)
+review:                         # manual label review decisions
   fixes_file: config/label_fixes.yaml
   per_page: 12
   tile_width: 360
