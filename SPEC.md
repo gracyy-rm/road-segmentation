@@ -52,8 +52,8 @@ RoadSegmentation_Seg/
 │   ├── sample.yaml                  ✅ local sample (data/sample -> runs/sample_yolo_out)
 │   ├── kaggle.yaml                  ✅ Kaggle paths for raw -> YOLO conversion
 │   ├── local_dataset.yaml           🆕 Step 1 (+ dataloader block in Step 2)
-│   ├── train.yaml                   🆕 Step 3: model / imgsz / epochs / batch / seed
-│   ├── train_smoke.yaml             🆕 Step 3: tiny CPU config
+│   ├── train.yaml                   ✅ Step 3: model / imgsz / epochs / batch / seed
+│   ├── train_smoke.yaml             ✅ Step 3: tiny CPU config
 │   ├── train_kaggle.yaml            🆕 Step 4: Kaggle paths
 │   ├── predict.yaml                 🆕 Step 7
 │   └── experiments/                 🆕 Step 6: one small yaml per experiment
@@ -63,11 +63,11 @@ RoadSegmentation_Seg/
 │   ├── visualize_loader.py          ✅ create_segment_dataloader, render_batch_overlays
 │   ├── validate_dataset.py          🆕 Step 1
 │   ├── dataloader_checks.py         ✅ Step 2
-│   ├── train_utils.py               🆕 Step 3
+│   ├── train_utils.py               ✅ Step 3
 │   └── infer_utils.py               🆕 Step 7
 ├── scripts/
 │   ├── prepare_dataset.py           ✅ keep: re-run conversion (e.g. full dataset)
-│   ├── train.py                     🆕 Step 3
+│   ├── train.py                     ✅ Step 3
 │   ├── predict.py                   🆕 Step 7
 │   └── export_onnx.py               🆕 Step 7 (or a mode of predict.py)
 ├── notebooks/
@@ -146,11 +146,11 @@ Gate before any training.
 
 ### Step 3 — Training pipeline + local smoke test — branch `feat/train-baseline`
 **Done when:**
-- [ ] Dataset path handled: `dataset.yaml` has `path: .`, which Ultralytics resolves against the cwd (breaks `model.train` from repo root) — pass/write an absolute path (found in Step 2)
-- [ ] `config/train.yaml` exists (model `yolo11n-seg`, imgsz 640, epochs 50, batch, seed, project/name)
-- [ ] `scripts/train.py` reads the YAML, trains with Ultralytics, saves `best.pt` + `results.csv`
-- [ ] Local CPU smoke test passes: 1 epoch, imgsz ≈ 320, ≈ 20 images, train + val + save all succeed
-- [ ] Same script works with Kaggle paths via config (no hard-coded paths)
+- [x] Dataset path handled: `dataset.yaml` has `path: .`, which Ultralytics resolves against the cwd (breaks `model.train` from repo root) — pass/write an absolute path (found in Step 2)
+- [x] `config/train.yaml` exists, default dataset `data/road_dataset_clean` (model `yolo11n-seg`, imgsz 640, epochs 50, batch, seed, project/name)
+- [x] `scripts/train.py` reads the YAML, trains with Ultralytics, saves `best.pt` + `results.csv`
+- [x] Local CPU smoke test passes: 1 epoch, imgsz ≈ 320, ≈ 20 images, train + val + save all succeed
+- [x] Same script works with Kaggle paths via config (no hard-coded paths)
 - [ ] PR merged, branch deleted
 
 ### Step 4 — Baseline on Kaggle — branch `feat/kaggle-notebook`
@@ -206,7 +206,7 @@ One change per run, in this order; log each in §6.
 | 0 Environment & cleanup | ✅ done |
 | 1 Validate dataset notebook | ✅done |
 | 2 Visualize dataloader notebook | 🟡 done locally, PR pending |
-| 3 Training pipeline + local smoke | ☐ |
+| 3 Training pipeline + local smoke | 🟡 done locally, PR pending |
 | 4 Kaggle baseline | ☐ |
 | 5 Evaluation (cv-toolkit) | ☐ |
 | 6 Improve | ☐ |
