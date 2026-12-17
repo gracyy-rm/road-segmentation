@@ -24,3 +24,6 @@ review:                         # manual label review (notebooks/01b_review_labe
   tile_width: 360
 clean:                          # output of scripts/build_clean_dataset.py
   root: data/road_dataset_clean
+  expected:                     # counts after dropping the images in config/label_fixes.yaml
+    train: {images: 6733, empty_labels: 93}
+    val:   {images: 989,  empty_labels: 8}
