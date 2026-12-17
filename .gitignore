@@ -22,3 +22,8 @@ sample_yolo_test/
 # OS / editor clutter
 .DS_Store
 Thumbs.db
+# Local-only / generated
+.claude/settings.local.json
+*.cache
+*.crdownload
+*.zip

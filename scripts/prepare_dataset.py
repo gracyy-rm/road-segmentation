@@ -15,7 +15,7 @@ from src.mask_to_yolo import convert_split, write_dataset_yaml
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Convert 19-class road masks to YOLO segmentation format.")
-    parser.add_argument("--config", type=Path, default=ROOT / "config.yaml", help="Path to YAML config.")
+    parser.add_argument("--config", type=Path, default=ROOT / "config" / "sample.yaml", help="Path to YAML config.")
     return parser.parse_args()
 
 
