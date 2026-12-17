@@ -27,3 +27,14 @@ clean:                          # output of scripts/build_clean_dataset.py
   expected:                     # counts after dropping the images in config/label_fixes.yaml
     train: {images: 6733, empty_labels: 93}
     val:   {images: 989,  empty_labels: 8}
+dataloader:                     # notebook 02 (dataloader visualization / checks)
+  dataset_root: data/road_dataset      # or data/road_dataset_clean
+  batch_size: 5
+  imgsz: 640
+  workers: 0                    # keep 0 locally (Windows + workers>0 can hang in notebooks)
+  max_batches: 3
+  seed: 0
+  alignment_iou_min: 0.90       # val-split automatic alignment check
+  alignment_min_ref_px: 2000    # skip tiny slivers (< ~0.5% of the frame): IoU there is quantization noise
+  alignment_stride: 5           # check every 5th val image
+  out_dir: runs/dataloader_vis
