@@ -219,7 +219,7 @@ Already true before Step 1: mask→YOLO conversion (`src/mask_to_yolo.py`), prep
 
 | Run | Model | imgsz | Epochs | Change vs previous | Mask mAP50 | mAP50-95 | Precision | Recall | Road IoU | Notes |
 |---|---|---|---|---|---|---|---|---|---|---|
-| baseline | yolo11s-seg | 640 | 50 | — | 0.600 | 0.460 | 0.842 | 0.508 | | Kaggle T4, 95 min, commit 8380861, best ep 48, still improving at ep 50; road_dataset_clean 6733/989 |
+| baseline | yolo11s-seg | 640 | 50 | — | 0.600 | 0.460 | 0.842 | 0.508 | | Kaggle T4, 95 min, commit 8380861, best ep 48, plateauing (+0.006 mAP50-95 over last 10 ep); road_dataset_clean 6733/989 |
 
 ## 7. Schedule (fastest path ≈ 5–6 days)
 
