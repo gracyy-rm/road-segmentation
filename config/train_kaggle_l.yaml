@@ -1,0 +1,7 @@
+# Same settings as train_kaggle.yaml; only the model size (and run name) changes.
+# If it runs out of GPU memory on a T4, lower batch for THIS run only (e.g. --override train.batch=8) and record it.
+extends: train_kaggle.yaml
+model:
+  weights: yolo11l-seg.pt
+train:
+  name: large

@@ -197,7 +197,7 @@ Pool the 7722 images of `road_dataset_clean` (old train + old val), group by vid
 Same settings for both runs (imgsz 640, 50 epochs, seed 0, batch 16), so model size is the only difference. If L runs out of GPU memory, lower `batch` for L only and record it.
 
 **Done when:**
-- [ ] `config/train_kaggle.yaml` points at the new split; `config/train_kaggle_l.yaml` extends it with `yolo11l-seg.pt` and `name: large`
+- [x] `config/train_kaggle.yaml` points at the new split; `config/train_kaggle_l.yaml` extends it with `yolo11l-seg.pt` and `name: large`
 - [ ] Kaggle smoke run (≈ 500 images, 2 epochs) passes for L
 - [ ] Base `yolo11s-seg` retrained on the new train split
 - [ ] `yolo11l-seg` trained on the new train split
@@ -268,7 +268,7 @@ This is the inference for *using* the model (overlays on images / video). It is 
 | 3 Training pipeline + local smoke | ✅ done (PR #8) |
 | 4 Kaggle baseline (old split, provisional) | ✅ done (PR #9) |
 | 5 New split train / val / test | 🟡 built and checked locally; Kaggle upload + PR pending |
-| 6 Retrain base + train yolo11l-seg (Kaggle) | ☐ |
+| 6 Retrain base + train yolo11l-seg (Kaggle) | 🟡 configs + notebook ready, checked locally; Kaggle runs pending |
 | 7 Inference on both + comparison (val) | 🟡 evaluator written in cv-toolkit (uncommitted, tested on synthetic data); export script drafted |
 | 8 Evaluate selected model on test | ☐ |
 | 9 Improve | ☐ |
@@ -295,7 +295,7 @@ Metrics are Ultralytics mask metrics on the `val` split of the dataset named in 
 | 1 | 0 ✅, 1 ✅, 2 ✅ |
 | 2 | 3 ✅, 4 ✅ |
 | 3 | 5 (split, upload to Kaggle) |
-| 4 | 6 (two Kaggle runs: base-s ≈ 1.5 h, L several hours; start both and wait) |
+| 4 | 6 (two Kaggle runs: base-s ≈ 1.5 h, L ≈ 6 h; start both in separate sessions and wait) |
 | 5 | 7 (inference + comparison, choose model) |
 | 6 | 8 (test-set evaluation and error analysis) |
 | 7–8 | 9 |

@@ -1,14 +1,14 @@
-# Kaggle GPU baseline. Set data.dataset_dir to the attached dataset (the notebook auto-detects it
-# and passes --override data.dataset_dir=...).
+# Kaggle GPU training on the new train/val/test split (Step 6). Base model = yolo11s-seg.
+# The notebook finds the attached dataset and passes --override data.dataset_dir=...
 extends: train.yaml
 data:
-  dataset_dir: /kaggle/input/road-dataset-clean/road_dataset_clean
-  copy_to: /kaggle/working/road_dataset_clean   # input is read-only -> writable copy for labels cache
+  dataset_dir: /kaggle/input/road-dataset-split
+  copy_to: /kaggle/working/road_dataset_split   # input is read-only -> writable copy for labels cache
 model:
-  weights: yolo11s-seg.pt   # baseline uses the small model (train.yaml default is yolo11n-seg.pt)
+  weights: yolo11s-seg.pt
 train:
   device: 0
   workers: 4
   batch: 16
   project: /kaggle/working/runs
-  name: baseline
+  name: base_s
