@@ -160,7 +160,7 @@ Gate before any training.
 - [x] Full baseline trained: `yolo11s-seg`, imgsz 640, ≈ 50 epochs
 - [x] `best.pt` and `results.csv` downloaded and kept (git-ignored)
 - [x] Baseline row filled in the results table (§6): mask mAP50, mAP50-95, precision, recall
-- [ ] PR merged, branch deleted
+- [x] PR merged, branch deleted
 
 ### Step 5 — Evaluation & error analysis (in `cv-toolkit`)
 **Done when:**
@@ -207,7 +207,7 @@ One change per run, in this order; log each in §6.
 | 1 Validate dataset notebook | ✅done |
 | 2 Visualize dataloader notebook | 🟡 done locally, PR pending |
 | 3 Training pipeline + local smoke | 🟡 done locally, PR pending |
-| 4 Kaggle baseline | 🟡 done on Kaggle, PR pending |
+| 4 Kaggle baseline | ✅ done (PR #9) |
 | 5 Evaluation (cv-toolkit) | ☐ |
 | 6 Improve | ☐ |
 | 7 Export & inference | ☐ |
