@@ -155,11 +155,11 @@ Gate before any training.
 
 ### Step 4 — Baseline on Kaggle — branch `feat/kaggle-notebook`
 **Done when:**
-- [ ] `data/road_dataset_clean` (6733 train / 989 val) available on Kaggle (uploaded dataset or existing output); read-only cache issue handled
-- [ ] `notebooks/03_train_kaggle.ipynb`: `git clone` → `pip install -r requirements.txt` → smoke run (1–2 epochs, ≈ 500 images) passes
-- [ ] Full baseline trained: `yolo11s-seg`, imgsz 640, ≈ 50 epochs
-- [ ] `best.pt` and `results.csv` downloaded and kept (git-ignored)
-- [ ] Baseline row filled in the results table (§6): mask mAP50, mAP50-95, precision, recall
+- [x] `data/road_dataset_clean` (6733 train / 989 val) available on Kaggle (uploaded dataset or existing output); read-only cache issue handled
+- [x] `notebooks/03_train_kaggle.ipynb`: `git clone` → `pip install -r requirements.txt` → smoke run (1–2 epochs, ≈ 500 images) passes
+- [x] Full baseline trained: `yolo11s-seg`, imgsz 640, ≈ 50 epochs
+- [x] `best.pt` and `results.csv` downloaded and kept (git-ignored)
+- [x] Baseline row filled in the results table (§6): mask mAP50, mAP50-95, precision, recall
 - [ ] PR merged, branch deleted
 
 ### Step 5 — Evaluation & error analysis (in `cv-toolkit`)
@@ -207,7 +207,7 @@ One change per run, in this order; log each in §6.
 | 1 Validate dataset notebook | ✅done |
 | 2 Visualize dataloader notebook | 🟡 done locally, PR pending |
 | 3 Training pipeline + local smoke | 🟡 done locally, PR pending |
-| 4 Kaggle baseline | 🟡 config + notebook written, Kaggle run pending |
+| 4 Kaggle baseline | 🟡 done on Kaggle, PR pending |
 | 5 Evaluation (cv-toolkit) | ☐ |
 | 6 Improve | ☐ |
 | 7 Export & inference | ☐ |
@@ -219,7 +219,7 @@ Already true before Step 1: mask→YOLO conversion (`src/mask_to_yolo.py`), prep
 
 | Run | Model | imgsz | Epochs | Change vs previous | Mask mAP50 | mAP50-95 | Precision | Recall | Road IoU | Notes |
 |---|---|---|---|---|---|---|---|---|---|---|
-| baseline | yolo11s-seg | 640 | 50 | — | | | | | | |
+| baseline | yolo11s-seg | 640 | 50 | — | 0.600 | 0.460 | 0.842 | 0.508 | | Kaggle T4, 95 min, commit 8380861, best ep 48, still improving at ep 50; road_dataset_clean 6733/989 |
 
 ## 7. Schedule (fastest path ≈ 5–6 days)
 
