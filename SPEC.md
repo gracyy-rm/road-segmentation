@@ -30,6 +30,7 @@ Legend: `[x]` done and verified · `[ ]` to do.
 7. **cv-toolkit changes** follow the same branch → PR → delete flow in that repo; Kaggle installs it with `pip install git+https://github.com/<you>/cv-toolkit`.
 8. Nothing trains before Step 2 passes and the local smoke test (Step 3) passes.
 9. One change per experiment; log every run in the results table.
+10. **Three splits, three jobs.** `train` fits the model, `val` selects checkpoints and compares models (Step 7), `test` is touched **once**, for the final selected model (Step 8). No tuning decision may look at `test`.
 
 ### Per-feature loop
 branch → test on samples in `check.ipynb` → module in `src/` → notebook/script → push → PR → merge → delete branch → (Kaggle run if GPU needed).
@@ -43,10 +44,10 @@ Legend: ✅ exists now · 🆕 to be created
 ```
 RoadSegmentation_Seg/
 ├── SPEC.md                          ✅ this file (replaces ROADMAP.md)
-├── README.md                        🆕 Step 8
+├── README.md                        🆕 Step 11
 ├── requirements.txt                 ✅ core deps (no torch; Kaggle has its own)
 ├── requirements-dev.txt             ✅ + jupyter/ipykernel for local notebooks
-├── requirements-export.txt          🆕 Step 7: onnx, onnxruntime
+├── requirements-export.txt          🆕 Step 10: onnx, onnxruntime
 ├── .gitignore                       ✅
 ├── config/
 │   ├── sample.yaml                  ✅ local sample (data/sample -> runs/sample_yolo_out)
@@ -54,9 +55,12 @@ RoadSegmentation_Seg/
 │   ├── local_dataset.yaml           🆕 Step 1 (+ dataloader block in Step 2)
 │   ├── train.yaml                   ✅ Step 3: model / imgsz / epochs / batch / seed
 │   ├── train_smoke.yaml             ✅ Step 3: tiny CPU config
-│   ├── train_kaggle.yaml            ✅ Step 4: Kaggle paths
-│   ├── predict.yaml                 🆕 Step 7
-│   └── experiments/                 🆕 Step 6: one small yaml per experiment
+│   ├── train_kaggle.yaml            ✅ Step 4 (data path -> new split in Step 6)
+│   ├── train_kaggle_l.yaml          🆕 Step 6: yolo11l-seg, extends train_kaggle.yaml
+│   ├── split.yaml                   🆕 Step 5: ratios 80/10/10, seed, group-by-video
+│   ├── eval.yaml                    🆕 Step 7: weights, split, conf, output dir
+│   ├── predict.yaml                 🆕 Step 10
+│   └── experiments/                 🆕 Step 9: one small yaml per experiment
 ├── src/
 │   ├── __init__.py                  ✅
 │   ├── mask_to_yolo.py              ✅ mask -> YOLO polygons, convert_split, write_dataset_yaml
@@ -64,26 +68,33 @@ RoadSegmentation_Seg/
 │   ├── validate_dataset.py          🆕 Step 1
 │   ├── dataloader_checks.py         ✅ Step 2
 │   ├── train_utils.py               ✅ Step 3
-│   └── infer_utils.py               🆕 Step 7
+│   ├── split_dataset.py             🆕 Step 5: group-by-video split, manifest, checks
+│   ├── eval_utils.py                🆕 Step 7: YOLO labels / model output -> cv-toolkit jsons
+│   └── infer_utils.py               🆕 Step 10
 ├── scripts/
 │   ├── prepare_dataset.py           ✅ keep: re-run conversion (e.g. full dataset)
 │   ├── train.py                     ✅ Step 3
-│   ├── predict.py                   🆕 Step 7
-│   └── export_onnx.py               🆕 Step 7 (or a mode of predict.py)
+│   ├── make_split.py                🆕 Step 5: build data/road_dataset_split
+│   ├── export_eval_json.py          🆕 Step 7: run a model on a split, write GT + prediction jsons
+│   ├── predict.py                   🆕 Step 10
+│   └── export_onnx.py               🆕 Step 10 (or a mode of predict.py)
 ├── notebooks/
 │   ├── check.ipynb                  ✅ sample playground (clear outputs, ~4 MB)
 │   ├── 01_validate_dataset.ipynb    🆕 Step 1
 │   ├── 02_visualize_dataloader.ipynb ✅ Step 2
-│   ├── 03_train_kaggle.ipynb        ✅ Step 4
-│   └── 04_evaluate_kaggle.ipynb     🆕 Step 5
+│   ├── 03_train_kaggle.ipynb        ✅ Step 4 (also runs Step 6: base-s and L)
+│   ├── 04_compare_models.ipynb      🆕 Step 7: s vs L on val (cv-toolkit evaluator)
+│   └── 05_evaluate_final.ipynb      🆕 Step 8: selected model on test, error analysis
 ├── .claude/specs/                   ✅ per-feature specs (local only, git-ignored)
-├── docs/REPORT.md                   🆕 Step 8
+├── docs/REPORT.md                   🆕 Step 11
 ├── assets/model_architecture.png    ✅
 └── data/ runs/ .venv/ *.pt          ✅ git-ignored, local only
 ```
 
 **Local data (git-ignored)**
 - `data/road_dataset/` — validated YOLO-seg dataset (7000 train / 1000 val; full BDD100K seg split)
+- `data/road_dataset_clean/` — label-reviewed subset (6733 train / 989 val); source for the new split
+- `data/road_dataset_split/` — 🆕 Step 5: train / val / test (80/10/10, grouped by video); used from Step 6 on
 - `data/sample/` — 5 train + 5 val raw images with masks, for sample tests
 - `.venv/` — Python 3.11, CPU `torch` 2.16, `ultralytics` 8.4, `opencv`, Jupyter; notebook kernel **"Python (road-seg .venv)"**
 
@@ -101,7 +112,9 @@ RoadSegmentation_Seg/
 - `dataset.yaml` has `path: .` — resolve to an absolute path (or run from the dataset dir).
 - Kaggle input is read-only → Ultralytics cannot write `labels/*.cache` there (warning only); copy to `/kaggle/working` if it causes trouble.
 - 7000 train / 1000 val matches the **complete official BDD100K segmentation train/val split** (verify against the BDD100K docs). There is no larger segmentation-mask set to convert; more data would mean a different label type (e.g. drivable-area), i.e. a different task.
-- The official val set is used for model selection *and* reporting unless a held-out policy is adopted (open question in local spec `06-improve`).
+- `road_dataset_clean` = `road_dataset` minus the images dropped in label review (`config/label_fixes.yaml`): 6733 train + 989 val.
+- Filenames are `<video id>-<frame id>`. The 6733 train images come from 5864 videos, 718 frames come from long videos with many frames (up to 179 per video in train, 203 in val), and **32 videos already appear in both official train and val** (mild leakage in the official split).
+- **Decision:** the official val set must not be both the selection set and the final report set. Step 5 builds a new train / val / test split (80/10/10) from the 7722 clean images, keeping every video inside one split. All results from Step 6 on use it. The first baseline (Step 4) was trained on the old split, so it is a provisional reference only.
 
 ---
 
@@ -142,7 +155,7 @@ Gate before any training.
 - [x] `dataset.yaml` path behaviour documented: works for our helper; Ultralytics needs an absolute path (fix in Step 3)
 - [x] Any misalignment found is fixed in `src/` and re-checked
 - [x] `scripts/inspect_dataloader.py` deleted
-- [ ] PR merged, branch deleted
+- [x] PR merged, branch deleted
 
 ### Step 3 — Training pipeline + local smoke test — branch `feat/train-baseline`
 **Done when:**
@@ -151,9 +164,11 @@ Gate before any training.
 - [x] `scripts/train.py` reads the YAML, trains with Ultralytics, saves `best.pt` + `results.csv`
 - [x] Local CPU smoke test passes: 1 epoch, imgsz ≈ 320, ≈ 20 images, train + val + save all succeed
 - [x] Same script works with Kaggle paths via config (no hard-coded paths)
-- [ ] PR merged, branch deleted
+- [x] PR merged, branch deleted
 
-### Step 4 — Baseline on Kaggle — branch `feat/kaggle-notebook`
+### Step 4 — Baseline on Kaggle — branch `feat/kaggle-notebook` — ✅ DONE (PR #9)
+Provisional baseline on the **old** official split. Numbers are kept in §6 as `v0`; they are not comparable with later rows because the data split changes in Step 5.
+
 **Done when:**
 - [x] `data/road_dataset_clean` (6733 train / 989 val) available on Kaggle (uploaded dataset or existing output); read-only cache issue handled
 - [x] `notebooks/03_train_kaggle.ipynb`: `git clone` → `pip install -r requirements.txt` → smoke run (1–2 epochs, ≈ 500 images) passes
@@ -162,34 +177,75 @@ Gate before any training.
 - [x] Baseline row filled in the results table (§6): mask mAP50, mAP50-95, precision, recall
 - [x] PR merged, branch deleted
 
-### Step 5 — Evaluation & error analysis (in `cv-toolkit`)
-**Done when:**
-- [ ] Per-image road IoU / Dice implemented in `cv-toolkit` (own branch → PR → delete there)
-- [ ] Called from the Kaggle notebook; overall IoU/Dice recorded in the results table
-- [ ] Breakdown by condition: day/night, clear/rain/snow, highway/city
-- [ ] 20 worst predictions collected and failure modes categorized (shadows, wet road, occlusion, lane markings, polygon simplification) with example images
-- [ ] Checked whether `approx_epsilon_ratio` / `min_area_px` hurt quality
-
-### Step 6 — Improve (time-boxed ≈ 1–2 days)
-One change per run, in this order; log each in §6.
+### Step 5 — New dataset split: train / val / test (local) — branch `feat/dataset-split`
+Build `src/split_dataset.py`, `scripts/make_split.py`, `config/split.yaml` → `data/road_dataset_split/`.
+Pool the 7722 images of `road_dataset_clean` (old train + old val), group by video id (filename prefix before the first `-`), and assign whole groups to train / val / test ≈ 80 / 10 / 10 by image count with a fixed seed.
 
 **Done when:**
-- [ ] Larger model (`s` → `m`) / longer training tried
+- [ ] `config/split.yaml` holds ratios, seed and the grouping rule
+- [ ] Counts ≈ 6180 train / 770 val / 770 test (small deviation allowed because whole videos move together); every image has a label file, no orphans
+- [ ] No video id and no image stem appears in more than one split (checked by code, not by eye)
+- [ ] Empty-label images appear in every split (counts reported); mean brightness per split is similar (sanity check)
+- [ ] `dataset.yaml` lists train / val / test; `src/validate_dataset.py` reports zero format errors on the new folder
+- [ ] A few overlays per split eyeballed
+- [ ] Split manifest (`splits.json`: stem → split) written next to the data; `road_dataset_clean` left untouched
+- [ ] New dataset uploaded to Kaggle as a private dataset
+- [ ] PR merged, branch deleted
+
+### Step 6 — Retrain the base model and train yolo11l-seg on the new split (Kaggle) — branch `feat/train-compare-models`
+Same settings for both runs (imgsz 640, 50 epochs, seed 0, batch 16), so model size is the only difference. If L runs out of GPU memory, lower `batch` for L only and record it.
+
+**Done when:**
+- [ ] `config/train_kaggle.yaml` points at the new split; `config/train_kaggle_l.yaml` extends it with `yolo11l-seg.pt` and `name: large`
+- [ ] Kaggle smoke run (≈ 500 images, 2 epochs) passes for L
+- [ ] Base `yolo11s-seg` retrained on the new train split
+- [ ] `yolo11l-seg` trained on the new train split
+- [ ] `best.pt` + `results.csv` + `run_summary.json` of both runs downloaded and kept (git-ignored)
+- [ ] Both rows filled in §6 (Ultralytics mask metrics on **val**, training time, parameters)
+- [ ] PR merged, branch deleted
+
+### Step 7 — Inference on both models and model comparison (val) — branches `feat/compare-models` + cv-toolkit `feat/segmentation-eval`
+Run both models on the **val** split, evaluate with the cv-toolkit segmentation evaluator, compare side by side, and choose the model to carry forward. `test` is not used here.
+
+**Done when:**
+- [ ] cv-toolkit `SegImageEvaluator` / `SegDatasetEvaluator` merged (own branch → PR → delete there)
+- [ ] `scripts/export_eval_json.py` writes GT + prediction jsons for a model on a split (CPU or Kaggle)
+- [ ] Both models run on val with the same settings (conf 0.001)
+- [ ] `notebooks/04_compare_models.ipynb` shows one table: mask mAP50 / mAP50-95, pixel road IoU / Dice (pooled and mean per image), precision / recall, parameters, ms per image, weight size
+- [ ] Per-image paired comparison (where L wins / loses) and a small gallery of disagreements
+- [ ] Final model chosen by you from the table; the reason is written in §6
+- [ ] PR merged, branch deleted
+
+### Step 8 — Evaluation & error analysis of the selected model on the test set (in `cv-toolkit`) — branch `feat/evaluate-final`
+Run the chosen model on `test` once. Metric code comes from the cv-toolkit work in Step 7.
+
+**Done when:**
+- [ ] Per-image road IoU / Dice on the test set; overall numbers recorded in §6 (test row)
+- [ ] Breakdown by condition: brightness proxy (day / night), plus weather / scene / time-of-day if the BDD100K labels json is available
+- [ ] 20 worst predictions collected and failure modes categorized (shadows, wet road, occlusion, parking lots / near-field label ambiguity, lane markings, polygon simplification) with example images
+- [ ] Checked whether `approx_epsilon_ratio` / `min_area_px` hurt quality (label ceiling)
+- [ ] PR merged, branch deleted
+
+### Step 9 — Improve (time-boxed ≈ 1–2 days)
+One change per run, in this order; log each in §6. Tuning decisions use `val` only.
+
+**Done when:**
+- [ ] Longer training tried (model size is already compared in Steps 6–7)
 - [ ] Higher resolution tried (imgsz 800/960; BDD is 1280×720)
 - [ ] Augmentation tuning tried (HSV for night, mosaic off in last epochs)
-- [ ] Label fixes from Step 5 applied (epsilon, min area, polygon merging) if warranted
-- [ ] Held-out policy decided (see local spec `06-improve`)
+- [ ] Label fixes from Step 8 applied (epsilon, min area, polygon merging) if warranted
+- [x] Held-out policy decided: three-way split from Step 5, `test` used only in Step 8
 - [ ] Best model chosen with a clear comparison table
 - [ ] Stop rule: halt after two experiments that each give < 1% IoU gain
 
-### Step 7 — Export & inference
+### Step 10 — Export & inference
 **Done when:**
 - [ ] `scripts/predict.py` handles image / folder / video → mask overlay
 - [ ] ONNX export done; outputs match PyTorch within tolerance
 - [ ] FPS / ms per frame measured and recorded
 - [ ] A sample video in → overlay video out works
 
-### Step 8 — Package & report
+### Step 11 — Package & report
 **Done when:**
 - [ ] `README.md`: problem, data, pipeline diagram, reproduce steps, results
 - [ ] 3–5 qualitative result images + short video/GIF
@@ -204,29 +260,40 @@ One change per run, in this order; log each in §6.
 | Step | Status |
 |---|---|
 | 0 Environment & cleanup | ✅ done |
-| 1 Validate dataset notebook | ✅done |
-| 2 Visualize dataloader notebook | 🟡 done locally, PR pending |
-| 3 Training pipeline + local smoke | 🟡 done locally, PR pending |
-| 4 Kaggle baseline | ✅ done (PR #9) |
-| 5 Evaluation (cv-toolkit) | ☐ |
-| 6 Improve | ☐ |
-| 7 Export & inference | ☐ |
-| 8 Package & report | ☐ |
+| 1 Validate dataset notebook | ✅ done |
+| 2 Visualize dataloader notebook | ✅ done (PR #7) |
+| 3 Training pipeline + local smoke | ✅ done (PR #8) |
+| 4 Kaggle baseline (old split, provisional) | ✅ done (PR #9) |
+| 5 New split train / val / test | ☐ next |
+| 6 Retrain base + train yolo11l-seg (Kaggle) | ☐ |
+| 7 Inference on both + comparison (val) | 🟡 evaluator written in cv-toolkit (uncommitted, tested on synthetic data); export script drafted |
+| 8 Evaluate selected model on test | ☐ |
+| 9 Improve | ☐ |
+| 10 Export & inference | ☐ |
+| 11 Package & report | ☐ |
 
-Already true before Step 1: mask→YOLO conversion (`src/mask_to_yolo.py`), prep script, dataloader helper (`src/visualize_loader.py`), and a converted dataset that has been spot-validated (§3). Step 1 turns that spot-check into a repeatable notebook.
+Already true before Step 1: mask→YOLO conversion (`src/mask_to_yolo.py`), prep script, dataloader helper (`src/visualize_loader.py`), and a converted dataset that has been spot-validated (§3).
 
 ## 6. Results table (fill as you go)
 
+Metrics are Ultralytics mask metrics on the `val` split of the dataset named in Notes, unless the Run name says otherwise. Road IoU comes from the cv-toolkit evaluator (mean per-image IoU over images that contain road).
+
 | Run | Model | imgsz | Epochs | Change vs previous | Mask mAP50 | mAP50-95 | Precision | Recall | Road IoU | Notes |
 |---|---|---|---|---|---|---|---|---|---|---|
-| baseline | yolo11s-seg | 640 | 50 | — | 0.600 | 0.460 | 0.842 | 0.508 | | Kaggle T4, 95 min, commit 8380861, best ep 48, plateauing (+0.006 mAP50-95 over last 10 ep); road_dataset_clean 6733/989 |
+| v0 baseline (old split) | yolo11s-seg | 640 | 50 | — | 0.600 | 0.460 | 0.842 | 0.508 | 0.909 | Kaggle T4, 95 min, commit 8380861, best ep 48, plateauing; road_dataset_clean 6733/989 (old official split); pooled IoU 0.917; provisional, not comparable with rows below |
+| base-s (new split) | yolo11s-seg | 640 | 50 | new split | | | | | | Step 6 |
+| large (new split) | yolo11l-seg | 640 | 50 | model size s → l | | | | | | Step 6 |
+| final model on test | | | | | | | | | | Step 8, evaluated once |
 
-## 7. Schedule (fastest path ≈ 5–6 days)
+## 7. Schedule (rough, GPU time dominates)
 
 | Day | Steps |
 |---|---|
-| 1 | 0 ✅, 1, 2 |
-| 2 | 3, 4 |
-| 3 | 5 |
-| 4–5 | 6 |
-| 6 | 7, 8 |
+| 1 | 0 ✅, 1 ✅, 2 ✅ |
+| 2 | 3 ✅, 4 ✅ |
+| 3 | 5 (split, upload to Kaggle) |
+| 4 | 6 (two Kaggle runs: base-s ≈ 1.5 h, L several hours; start both and wait) |
+| 5 | 7 (inference + comparison, choose model) |
+| 6 | 8 (test-set evaluation and error analysis) |
+| 7–8 | 9 |
+| 9 | 10, 11 |
