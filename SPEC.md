@@ -157,7 +157,7 @@ Gate before any training.
 **Done when:**
 - [ ] `data/road_dataset_clean` (6733 train / 989 val) available on Kaggle (uploaded dataset or existing output); read-only cache issue handled
 - [ ] `notebooks/03_train_kaggle.ipynb`: `git clone` → `pip install -r requirements.txt` → smoke run (1–2 epochs, ≈ 500 images) passes
-- [ ] Full baseline trained: `yolo11n-seg`, imgsz 640, ≈ 50 epochs
+- [ ] Full baseline trained: `yolo11s-seg`, imgsz 640, ≈ 50 epochs
 - [ ] `best.pt` and `results.csv` downloaded and kept (git-ignored)
 - [ ] Baseline row filled in the results table (§6): mask mAP50, mAP50-95, precision, recall
 - [ ] PR merged, branch deleted
@@ -219,7 +219,7 @@ Already true before Step 1: mask→YOLO conversion (`src/mask_to_yolo.py`), prep
 
 | Run | Model | imgsz | Epochs | Change vs previous | Mask mAP50 | mAP50-95 | Precision | Recall | Road IoU | Notes |
 |---|---|---|---|---|---|---|---|---|---|---|
-| baseline | yolo11n-seg | 640 | 50 | — | | | | | | |
+| baseline | yolo11s-seg | 640 | 50 | — | | | | | | |
 
 ## 7. Schedule (fastest path ≈ 5–6 days)
 
