@@ -155,7 +155,7 @@ Gate before any training.
 
 ### Step 4 — Baseline on Kaggle — branch `feat/kaggle-notebook`
 **Done when:**
-- [ ] `data/road_dataset` available on Kaggle (uploaded dataset or existing output); read-only cache issue handled
+- [ ] `data/road_dataset_clean` (6733 train / 989 val) available on Kaggle (uploaded dataset or existing output); read-only cache issue handled
 - [ ] `notebooks/03_train_kaggle.ipynb`: `git clone` → `pip install -r requirements.txt` → smoke run (1–2 epochs, ≈ 500 images) passes
 - [ ] Full baseline trained: `yolo11n-seg`, imgsz 640, ≈ 50 epochs
 - [ ] `best.pt` and `results.csv` downloaded and kept (git-ignored)
