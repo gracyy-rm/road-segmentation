@@ -128,6 +128,8 @@ def write_data_yaml(dataset_dir: str | Path, out_path: str | Path) -> Path:
         "val": "images/val",
         "names": {0: "road"},
     }
+    if (dataset_dir / "images" / "test").is_dir():   # new split (Step 5) has a held-out test folder
+        data["test"] = "images/test"
     out_path.write_text(yaml.safe_dump(data, sort_keys=False), encoding="utf-8")
     return out_path
 

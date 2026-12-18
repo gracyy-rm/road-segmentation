@@ -57,7 +57,7 @@ RoadSegmentation_Seg/
 │   ├── train_smoke.yaml             ✅ Step 3: tiny CPU config
 │   ├── train_kaggle.yaml            ✅ Step 4 (data path -> new split in Step 6)
 │   ├── train_kaggle_l.yaml          🆕 Step 6: yolo11l-seg, extends train_kaggle.yaml
-│   ├── split.yaml                   🆕 Step 5: ratios 80/10/10, seed, group-by-video
+│   ├── split.yaml                   ✅ Step 5: ratios 80/10/10, seed, group-by-video
 │   ├── eval.yaml                    🆕 Step 7: weights, split, conf, output dir
 │   ├── predict.yaml                 🆕 Step 10
 │   └── experiments/                 🆕 Step 9: one small yaml per experiment
@@ -68,13 +68,13 @@ RoadSegmentation_Seg/
 │   ├── validate_dataset.py          🆕 Step 1
 │   ├── dataloader_checks.py         ✅ Step 2
 │   ├── train_utils.py               ✅ Step 3
-│   ├── split_dataset.py             🆕 Step 5: group-by-video split, manifest, checks
+│   ├── split_dataset.py             ✅ Step 5: group-by-video split, manifest, checks
 │   ├── eval_utils.py                🆕 Step 7: YOLO labels / model output -> cv-toolkit jsons
 │   └── infer_utils.py               🆕 Step 10
 ├── scripts/
 │   ├── prepare_dataset.py           ✅ keep: re-run conversion (e.g. full dataset)
 │   ├── train.py                     ✅ Step 3
-│   ├── make_split.py                🆕 Step 5: build data/road_dataset_split
+│   ├── make_split.py                ✅ Step 5: build data/road_dataset_split
 │   ├── infer_to_json.py             🆕 Step 7/8: model inference over a split -> pred jsons (+ gt jsons) for the evaluator
 │   ├── predict.py                   🆕 Step 10: demo inference (image / folder / video -> overlay)
 │   └── export_onnx.py               🆕 Step 10 (or a mode of predict.py)
@@ -94,7 +94,7 @@ RoadSegmentation_Seg/
 **Local data (git-ignored)**
 - `data/road_dataset/` — validated YOLO-seg dataset (7000 train / 1000 val; full BDD100K seg split)
 - `data/road_dataset_clean/` — label-reviewed subset (6733 train / 989 val); source for the new split
-- `data/road_dataset_split/` — 🆕 Step 5: train / val / test (80/10/10, grouped by video); used from Step 6 on
+- `data/road_dataset_split/` — ✅ Step 5: train / val / test (80/10/10, grouped by video); used from Step 6 on
 - `data/sample/` — 5 train + 5 val raw images with masks, for sample tests
 - `.venv/` — Python 3.11, CPU `torch` 2.16, `ultralytics` 8.4, `opencv`, Jupyter; notebook kernel **"Python (road-seg .venv)"**
 
@@ -114,6 +114,7 @@ RoadSegmentation_Seg/
 - 7000 train / 1000 val matches the **complete official BDD100K segmentation train/val split** (verify against the BDD100K docs). There is no larger segmentation-mask set to convert; more data would mean a different label type (e.g. drivable-area), i.e. a different task.
 - `road_dataset_clean` = `road_dataset` minus the images dropped in label review (`config/label_fixes.yaml`): 6733 train + 989 val.
 - Filenames are `<video id>-<frame id>`. The 6733 train images come from 5864 videos, 718 frames come from long videos with many frames (up to 179 per video in train, 203 in val), and **32 videos already appear in both official train and val** (mild leakage in the official split).
+- **New split (Step 5, built):** 7722 images from 6531 videos → train 6176 / val 773 / test 773 (6178 / 772 / 772 targeted), no video in two splits, identical on rebuild (seed 0). Empty-label images: 83 / 5 / 13. `data/road_dataset_split/splits.json` records stem → split and the original split of each image.
 - **Decision:** the official val set must not be both the selection set and the final report set. Step 5 builds a new train / val / test split (80/10/10) from the 7722 clean images, keeping every video inside one split. All results from Step 6 on use it. The first baseline (Step 4) was trained on the old split, so it is a provisional reference only.
 
 ---
@@ -182,13 +183,13 @@ Build `src/split_dataset.py`, `scripts/make_split.py`, `config/split.yaml` → `
 Pool the 7722 images of `road_dataset_clean` (old train + old val), group by video id (filename prefix before the first `-`), and assign whole groups to train / val / test ≈ 80 / 10 / 10 by image count with a fixed seed.
 
 **Done when:**
-- [ ] `config/split.yaml` holds ratios, seed and the grouping rule
-- [ ] Counts ≈ 6180 train / 770 val / 770 test (small deviation allowed because whole videos move together); every image has a label file, no orphans
-- [ ] No video id and no image stem appears in more than one split (checked by code, not by eye)
-- [ ] Empty-label images appear in every split (counts reported); mean brightness per split is similar (sanity check)
-- [ ] `dataset.yaml` lists train / val / test; `src/validate_dataset.py` reports zero format errors on the new folder
-- [ ] A few overlays per split eyeballed
-- [ ] Split manifest (`splits.json`: stem → split) written next to the data; `road_dataset_clean` left untouched
+- [x] `config/split.yaml` holds ratios, seed and the grouping rule
+- [x] Counts 6176 train / 773 val / 773 test (targets 6178 / 772 / 772); every image has a label file, no orphans
+- [x] No video id and no image stem appears in more than one split (checked by code, not by eye)
+- [x] Empty-label images appear in every split (83 / 5 / 13 in train / val / test); mean brightness per split reported (112.7 / 123.9 / 115.2 on a 300-image sample; val is slightly brighter)
+- [x] `dataset.yaml` lists train / val / test; `src/validate_dataset.py` reports zero format errors on the new folder
+- [x] A few overlays per split eyeballed
+- [x] Split manifest (`splits.json`: stem → split) written next to the data; `road_dataset_clean` left untouched
 - [ ] New dataset uploaded to Kaggle as a private dataset
 - [ ] PR merged, branch deleted
 
@@ -266,7 +267,7 @@ This is the inference for *using* the model (overlays on images / video). It is 
 | 2 Visualize dataloader notebook | ✅ done (PR #7) |
 | 3 Training pipeline + local smoke | ✅ done (PR #8) |
 | 4 Kaggle baseline (old split, provisional) | ✅ done (PR #9) |
-| 5 New split train / val / test | ☐ next |
+| 5 New split train / val / test | 🟡 built and checked locally; Kaggle upload + PR pending |
 | 6 Retrain base + train yolo11l-seg (Kaggle) | ☐ |
 | 7 Inference on both + comparison (val) | 🟡 evaluator written in cv-toolkit (uncommitted, tested on synthetic data); export script drafted |
 | 8 Evaluate selected model on test | ☐ |

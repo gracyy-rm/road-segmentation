@@ -1,0 +1,13 @@
+# Build data/road_dataset_split (train / val / test) from the label-reviewed dataset.
+source:
+  root: data/road_dataset_clean        # never modified
+  splits: [train, val]                 # pooled, then re-split
+  image_extensions: [.jpg, .jpeg, .png]
+output: data/road_dataset_split
+ratios: {train: 0.8, val: 0.1, test: 0.1}
+seed: 0
+group_by: video_prefix                 # all frames of a video (stem.split("-")[0]) go to the same split
+mode: hardlink                         # hardlink (no extra disk, falls back to copy) | copy
+checks:
+  count_tolerance_frac: 0.015          # each split within +-1.5% of its target size
+  brightness_sample: 300               # images per split used for the mean-brightness sanity check
