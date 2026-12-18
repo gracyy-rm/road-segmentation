@@ -54,7 +54,7 @@ RoadSegmentation_Seg/
 │   ├── local_dataset.yaml           🆕 Step 1 (+ dataloader block in Step 2)
 │   ├── train.yaml                   ✅ Step 3: model / imgsz / epochs / batch / seed
 │   ├── train_smoke.yaml             ✅ Step 3: tiny CPU config
-│   ├── train_kaggle.yaml            🆕 Step 4: Kaggle paths
+│   ├── train_kaggle.yaml            ✅ Step 4: Kaggle paths
 │   ├── predict.yaml                 🆕 Step 7
 │   └── experiments/                 🆕 Step 6: one small yaml per experiment
 ├── src/
@@ -74,7 +74,7 @@ RoadSegmentation_Seg/
 │   ├── check.ipynb                  ✅ sample playground (clear outputs, ~4 MB)
 │   ├── 01_validate_dataset.ipynb    🆕 Step 1
 │   ├── 02_visualize_dataloader.ipynb ✅ Step 2
-│   ├── 03_train_kaggle.ipynb        🆕 Step 4
+│   ├── 03_train_kaggle.ipynb        ✅ Step 4
 │   └── 04_evaluate_kaggle.ipynb     🆕 Step 5
 ├── .claude/specs/                   ✅ per-feature specs (local only, git-ignored)
 ├── docs/REPORT.md                   🆕 Step 8
@@ -207,7 +207,7 @@ One change per run, in this order; log each in §6.
 | 1 Validate dataset notebook | ✅done |
 | 2 Visualize dataloader notebook | 🟡 done locally, PR pending |
 | 3 Training pipeline + local smoke | 🟡 done locally, PR pending |
-| 4 Kaggle baseline | ☐ |
+| 4 Kaggle baseline | 🟡 config + notebook written, Kaggle run pending |
 | 5 Evaluation (cv-toolkit) | ☐ |
 | 6 Improve | ☐ |
 | 7 Export & inference | ☐ |
