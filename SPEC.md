@@ -75,8 +75,8 @@ RoadSegmentation_Seg/
 │   ├── prepare_dataset.py           ✅ keep: re-run conversion (e.g. full dataset)
 │   ├── train.py                     ✅ Step 3
 │   ├── make_split.py                🆕 Step 5: build data/road_dataset_split
-│   ├── export_eval_json.py          🆕 Step 7: run a model on a split, write GT + prediction jsons
-│   ├── predict.py                   🆕 Step 10
+│   ├── infer_to_json.py             🆕 Step 7/8: model inference over a split -> pred jsons (+ gt jsons) for the evaluator
+│   ├── predict.py                   🆕 Step 10: demo inference (image / folder / video -> overlay)
 │   └── export_onnx.py               🆕 Step 10 (or a mode of predict.py)
 ├── notebooks/
 │   ├── check.ipynb                  ✅ sample playground (clear outputs, ~4 MB)
@@ -204,20 +204,20 @@ Same settings for both runs (imgsz 640, 50 epochs, seed 0, batch 16), so model s
 - [ ] Both rows filled in §6 (Ultralytics mask metrics on **val**, training time, parameters)
 - [ ] PR merged, branch deleted
 
-### Step 7 — Inference on both models and model comparison (val) — branches `feat/compare-models` + cv-toolkit `feat/segmentation-eval`
-Run both models on the **val** split, evaluate with the cv-toolkit segmentation evaluator, compare side by side, and choose the model to carry forward. `test` is not used here.
+### Step 7 — Run both models over val, then compare them — branches `feat/compare-models` + cv-toolkit `feat/segmentation-eval`
+Run both models over the **val** split with `scripts/infer_to_json.py` (the *evaluation* inference: it only writes `pred/*.json` and `gt/*.json`, no drawing), evaluate with the cv-toolkit segmentation evaluator, compare side by side, and choose the model to carry forward. `test` is not used here. Not to be confused with Step 10, the *demo* inference (`predict.py`: overlays, video, ONNX, FPS).
 
 **Done when:**
 - [ ] cv-toolkit `SegImageEvaluator` / `SegDatasetEvaluator` merged (own branch → PR → delete there)
-- [ ] `scripts/export_eval_json.py` writes GT + prediction jsons for a model on a split (CPU or Kaggle)
-- [ ] Both models run on val with the same settings (conf 0.001)
+- [ ] `scripts/infer_to_json.py` runs a model over a split and writes `pred/*.json` (and `gt/*.json`) in the cv-toolkit format (CPU or Kaggle)
+- [ ] The script is run once per model on val, same settings (conf 0.001), one output folder per model
 - [ ] `notebooks/04_compare_models.ipynb` shows one table: mask mAP50 / mAP50-95, pixel road IoU / Dice (pooled and mean per image), precision / recall, parameters, ms per image, weight size
 - [ ] Per-image paired comparison (where L wins / loses) and a small gallery of disagreements
 - [ ] Final model chosen by you from the table; the reason is written in §6
 - [ ] PR merged, branch deleted
 
 ### Step 8 — Evaluation & error analysis of the selected model on the test set (in `cv-toolkit`) — branch `feat/evaluate-final`
-Run the chosen model on `test` once. Metric code comes from the cv-toolkit work in Step 7.
+Run the chosen model over `test` once with `scripts/infer_to_json.py`, then evaluate. Metric code comes from the cv-toolkit work in Step 7.
 
 **Done when:**
 - [ ] Per-image road IoU / Dice on the test set; overall numbers recorded in §6 (test row)
@@ -238,7 +238,9 @@ One change per run, in this order; log each in §6. Tuning decisions use `val` o
 - [ ] Best model chosen with a clear comparison table
 - [ ] Stop rule: halt after two experiments that each give < 1% IoU gain
 
-### Step 10 — Export & inference
+### Step 10 — Demo inference & export (`predict.py`, ONNX, speed)
+This is the inference for *using* the model (overlays on images / video). It is separate from `infer_to_json.py`, which only feeds the evaluator.
+
 **Done when:**
 - [ ] `scripts/predict.py` handles image / folder / video → mask overlay
 - [ ] ONNX export done; outputs match PyTorch within tolerance
