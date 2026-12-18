@@ -1,0 +1,14 @@
+# Kaggle GPU baseline. Set data.dataset_dir to the attached dataset (the notebook auto-detects it
+# and passes --override data.dataset_dir=...).
+extends: train.yaml
+data:
+  dataset_dir: /kaggle/input/road-dataset-clean/road_dataset_clean
+  copy_to: /kaggle/working/road_dataset_clean   # input is read-only -> writable copy for labels cache
+model:
+  weights: yolo11s-seg.pt   # baseline uses the small model (train.yaml default is yolo11n-seg.pt)
+train:
+  device: 0
+  workers: 4
+  batch: 16
+  project: /kaggle/working/runs
+  name: baseline
