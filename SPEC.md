@@ -30,7 +30,7 @@ Legend: `[x]` done and verified · `[ ]` to do.
 7. **cv-toolkit changes** follow the same branch → PR → delete flow in that repo; Kaggle installs it with `pip install git+https://github.com/<you>/cv-toolkit`.
 8. Nothing trains before Step 2 passes and the local smoke test (Step 3) passes.
 9. One change per experiment; log every run in the results table.
-10. **Three splits, three jobs.** `train` fits the model, `val` selects checkpoints and compares models (Step 7), `test` is touched **once**, for the final selected model (Step 8). No tuning decision may look at `test`.
+10. **Three splits, three jobs.** `train` fits the model, `val` selects checkpoints during training, `test` is used for inference and the model comparison (Step 7) and then the final cv-toolkit evaluation of the chosen model (Step 8). No training or tuning decision may look at `test`.
 
 ### Per-feature loop
 branch → test on samples in `check.ipynb` → module in `src/` → notebook/script → push → PR → merge → delete branch → (Kaggle run if GPU needed).
@@ -83,8 +83,8 @@ RoadSegmentation_Seg/
 │   ├── 01_validate_dataset.ipynb    🆕 Step 1
 │   ├── 02_visualize_dataloader.ipynb ✅ Step 2
 │   ├── 03_train_kaggle.ipynb        ✅ Step 4 (also runs Step 6: base-s and L)
-│   ├── 04_compare_models.ipynb      🆕 Step 7: s vs L on val (cv-toolkit evaluator)
-│   └── 05_evaluate_final.ipynb      🆕 Step 8: selected model on test, error analysis
+│   ├── 04_compare_models.ipynb      🆕 Step 7: s vs L on test, precision / recall
+│   └── 05_evaluate_final.ipynb      🆕 Step 8: cv-toolkit evaluation of the selected model on test, error analysis
 ├── .claude/specs/                   ✅ per-feature specs (local only, git-ignored)
 ├── docs/REPORT.md                   🆕 Step 11
 ├── assets/model_architecture.png    ✅
@@ -199,26 +199,27 @@ Same settings for both runs (imgsz 640, 50 epochs, seed 0, batch 16), so model s
 **Done when:**
 - [x] `config/train_kaggle.yaml` points at the new split; `config/train_kaggle_l.yaml` extends it with `yolo11l-seg.pt` and `name: large`
 - [ ] Kaggle smoke run (≈ 500 images, 2 epochs) passes for L
-- [ ] Base `yolo11s-seg` retrained on the new train split
-- [ ] `yolo11l-seg` trained on the new train split
-- [ ] `best.pt` + `results.csv` + `run_summary.json` of both runs downloaded and kept (git-ignored)
-- [ ] Both rows filled in §6 (Ultralytics mask metrics on **val**, training time, parameters)
+- [x] Base `yolo11s-seg` retrained on the new train split
+- [x] `yolo11l-seg` trained on the new train split
+- [x] `best.pt` + `results.csv` + `run_summary.json` of both runs downloaded and kept (git-ignored, `runs/base_s`, `runs/large`)
+- [x] Both rows filled in §6 (Ultralytics mask metrics on **val**, training time, weight size)
 - [ ] PR merged, branch deleted
 
-### Step 7 — Run both models over val, then compare them — branches `feat/compare-models` + cv-toolkit `feat/segmentation-eval`
-Run both models over the **val** split with `scripts/infer_to_json.py` (the *evaluation* inference: it only writes `pred/*.json` and `gt/*.json`, no drawing), evaluate with the cv-toolkit segmentation evaluator, compare side by side, and choose the model to carry forward. `test` is not used here. Not to be confused with Step 10, the *demo* inference (`predict.py`: overlays, video, ONNX, FPS).
+### Step 7 — Run both models over test, then compare them — branches `feat/compare-models` + cv-toolkit `feat/segmentation-eval`
+Run both models over the **test** split with `scripts/infer_to_json.py` (the *evaluation* inference: it only writes `pred/*.json` and `gt/*.json`, no drawing), then compare the two models on **precision and recall** and choose the one to carry forward. The full cv-toolkit evaluation (IoU / Dice, error analysis) is Step 8. Not to be confused with Step 10, the *demo* inference (`predict.py`: overlays, video, ONNX, FPS).
 
 **Done when:**
 - [ ] cv-toolkit `SegImageEvaluator` / `SegDatasetEvaluator` merged (own branch → PR → delete there)
 - [ ] `scripts/infer_to_json.py` runs a model over a split and writes `pred/*.json` (and `gt/*.json`) in the cv-toolkit format (CPU or Kaggle)
-- [ ] The script is run once per model on val, same settings (conf 0.001), one output folder per model
-- [ ] `notebooks/04_compare_models.ipynb` shows one table: mask mAP50 / mAP50-95, pixel road IoU / Dice (pooled and mean per image), precision / recall, parameters, ms per image, weight size
+- [ ] The script is run once per model on test, same settings (conf 0.001), one output folder per model
+- [ ] `notebooks/04_compare_models.ipynb` shows one table, compared mainly on precision and recall (plus mask mAP50 / mAP50-95, parameters, ms per image, weight size)
 - [ ] Per-image paired comparison (where L wins / loses) and a small gallery of disagreements
 - [ ] Final model chosen by you from the table; the reason is written in §6
+- [ ] §6 / report states that the model was selected on `test`, so the Step 8 numbers are slightly optimistic
 - [ ] PR merged, branch deleted
 
 ### Step 8 — Evaluation & error analysis of the selected model on the test set (in `cv-toolkit`) — branch `feat/evaluate-final`
-Run the chosen model over `test` once with `scripts/infer_to_json.py`, then evaluate. Metric code comes from the cv-toolkit work in Step 7.
+Evaluate the model chosen in Step 7 on `test` with the cv-toolkit evaluator, using the pred/gt jsons already written by `scripts/infer_to_json.py`. Metric code comes from the cv-toolkit work in Step 7.
 
 **Done when:**
 - [ ] Per-image road IoU / Dice on the test set; overall numbers recorded in §6 (test row)
@@ -268,8 +269,8 @@ This is the inference for *using* the model (overlays on images / video). It is 
 | 3 Training pipeline + local smoke | ✅ done (PR #8) |
 | 4 Kaggle baseline (old split, provisional) | ✅ done (PR #9) |
 | 5 New split train / val / test | 🟡 built and checked locally; Kaggle upload + PR pending |
-| 6 Retrain base + train yolo11l-seg (Kaggle) | 🟡 configs + notebook ready, checked locally; Kaggle runs pending |
-| 7 Inference on both + comparison (val) | 🟡 evaluator written in cv-toolkit (uncommitted, tested on synthetic data); export script drafted |
+| 6 Retrain base + train yolo11l-seg (Kaggle) | 🟡 both runs done, results in §6; PR pending |
+| 7 Inference on both + comparison (test) | 🟡 evaluator written in cv-toolkit (uncommitted, tested on synthetic data); export script drafted |
 | 8 Evaluate selected model on test | ☐ |
 | 9 Improve | ☐ |
 | 10 Export & inference | ☐ |
@@ -279,13 +280,13 @@ Already true before Step 1: mask→YOLO conversion (`src/mask_to_yolo.py`), prep
 
 ## 6. Results table (fill as you go)
 
-Metrics are Ultralytics mask metrics on the `val` split of the dataset named in Notes, unless the Run name says otherwise. Road IoU comes from the cv-toolkit evaluator (mean per-image IoU over images that contain road).
+Metrics are Ultralytics mask metrics on the `val` split (the Step 7 comparison on `test` is noted in Notes) of the dataset named in Notes, unless the Run name says otherwise. Road IoU comes from the cv-toolkit evaluator (mean per-image IoU over images that contain road).
 
 | Run | Model | imgsz | Epochs | Change vs previous | Mask mAP50 | mAP50-95 | Precision | Recall | Road IoU | Notes |
 |---|---|---|---|---|---|---|---|---|---|---|
 | v0 baseline (old split) | yolo11s-seg | 640 | 50 | — | 0.600 | 0.460 | 0.842 | 0.508 | 0.909 | Kaggle T4, 95 min, commit 8380861, best ep 48, plateauing; road_dataset_clean 6733/989 (old official split); pooled IoU 0.917; provisional, not comparable with rows below |
-| base-s (new split) | yolo11s-seg | 640 | 50 | new split | | | | | | Step 6 |
-| large (new split) | yolo11l-seg | 640 | 50 | model size s → l | | | | | | Step 6 |
+| base-s (new split) | yolo11s-seg | 640 | 50 | new split | 0.581 | 0.433 | 0.816 | 0.511 | | Step 6; Kaggle, 87 min, commit 4b39fb2, best ep 40; best.pt 20 MB; road IoU comes in Step 7/8 |
+| large (new split) | yolo11l-seg | 640 | 50 | model size s → l | 0.600 | 0.448 | 0.823 | 0.512 | | Step 6; Kaggle, 238 min, commit 4b39fb2, best ep 40; best.pt 56 MB; road IoU comes in Step 7/8 |
 | final model on test | | | | | | | | | | Step 8, evaluated once |
 
 ## 7. Schedule (rough, GPU time dominates)
