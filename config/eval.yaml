@@ -1,0 +1,21 @@
+# Export GT + prediction jsons for cv-toolkit's SegDatasetEvaluator.
+data:
+  dataset_dir: data/road_dataset_split     # Kaggle: /kaggle/working/road_dataset_split
+  split: test
+  limit: null                              # e.g. 50 for a quick check
+  bdd_labels_json: null                    # optional BDD100K det_val.json (weather/scene/timeofday)
+model:
+  weights: runs/base_s/best.pt          # or runs/large/best.pt
+predict:
+  imgsz: 640
+  conf: 0.001                              # low on purpose: AP needs the whole confidence range
+  iou: 0.7
+  max_det: 100
+  retina_masks: true
+  device: auto
+  batch: 8
+proxy:
+  dark_below: 60                           # mean V (0-255) buckets used when BDD labels are missing
+  dim_below: 100
+out:
+  dir: runs/eval/base_s                  # writes gt/, pred/, eval_info.json
