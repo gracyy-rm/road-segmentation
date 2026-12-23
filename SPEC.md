@@ -287,7 +287,7 @@ Metrics are Ultralytics mask metrics on the `val` split (the Step 7 comparison o
 | v0 baseline (old split) | yolo11s-seg | 640 | 50 | — | 0.600 | 0.460 | 0.842 | 0.508 | 0.909 | Kaggle T4, 95 min, commit 8380861, best ep 48, plateauing; road_dataset_clean 6733/989 (old official split); pooled IoU 0.917; provisional, not comparable with rows below |
 | base-s (new split) | yolo11s-seg | 640 | 50 | new split | 0.581 | 0.433 | 0.816 | 0.511 | | Step 6; Kaggle, 87 min, commit 4b39fb2, best ep 40; best.pt 20 MB; road IoU comes in Step 7/8 |
 | large (new split) | yolo11l-seg | 640 | 50 | model size s → l | 0.600 | 0.448 | 0.823 | 0.512 | | Step 6; Kaggle, 238 min, commit 4b39fb2, best ep 40; best.pt 56 MB; road IoU comes in Step 7/8 |
-| base-s merged labels | yolo11s-seg | 640 | 50 | labels: fragments merged to 1 polygon/image (`road_dataset_merged`, min piece 0.2%) | | | | | | Step 9a; Kaggle run pending. Why: on fragmented labels instance recall caps ~0.5 (54% of GT polygons are slivers holding 0.4% of road pixels) while pixel IoU is 0.91; merged-vs-original raster IoU 0.996 |
+| base-s merged labels | yolo11s-seg | 640 | 50 | labels: fragments merged to 1 polygon/image (`road_dataset_merged`, min piece 0.2%) | 0.971 | 0.813 | 0.962 | 0.963 | 0.907 (test, pooled) | Step 9a; Kaggle, 90 min, commit a1c6628. Test (merged GT, conf 0.25): pooled IoU 0.907 / Dice 0.951, instance P 0.930 / R 0.986, mAP50 0.987. Pixel IoU is unchanged vs fragment-trained models (0.908-0.910): only instance metrics improved. Merged raster vs original pieces IoU 0.996 |
 | final model on test | | | | | | | | | | Step 8, evaluated once |
 
 ## 7. Schedule (rough, GPU time dominates)
