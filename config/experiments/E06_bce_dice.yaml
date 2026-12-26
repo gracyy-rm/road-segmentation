@@ -1,0 +1,7 @@
+# BCE + Dice mask loss. Same data, model and settings as base_s_merged; only the loss differs.
+# Attach ONLY the dataset `road-dataset-merged` to the Kaggle notebook.
+extends: ../train_kaggle_merged.yaml
+loss:
+  dice: 1.0          # mask loss = BCE + dice * Dice
+train:
+  name: bce_dice
