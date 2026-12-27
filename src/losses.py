@@ -1,13 +1,15 @@
-"""BCE + Dice mask loss for YOLO11-seg.
+"""BCE + Dice + Boundary mask loss for YOLO11-seg.
 
-Ultralytics trains the instance masks with BCE only. `use_dice_loss(w)` replaces that one method so each
-matched mask costs `BCE + w * Dice`, both measured inside the ground-truth box. Box, class and DFL losses
+Ultralytics trains the instance masks with BCE only. `use_mask_loss(dice, boundary)` replaces that one method
+so each matched mask costs `BCE + dice * Dice + boundary * Boundary`, all measured inside the ground-truth box. Box, class and DFL losses
 are untouched, and nothing custom is saved in best.pt, so the weights load without this file.
 
 Written against ultralytics 8.4 (`v8SegmentationLoss.calculate_segmentation_loss`).
 """
 from __future__ import annotations
 
+import cv2
+import numpy as np
 import torch
 import torch.nn.functional as F
 from ultralytics.utils.loss import v8SegmentationLoss
@@ -23,8 +25,29 @@ def dice_loss(logits: torch.Tensor, gt: torch.Tensor, region: torch.Tensor, smoo
     return 1.0 - (2.0 * inter + smooth) / (total + smooth)
 
 
-def use_dice_loss(weight: float) -> None:
-    """Make every YOLO11-seg model in this process train its masks with BCE + weight * Dice."""
+def edge_distance(gt: torch.Tensor) -> torch.Tensor:
+    """For each mask (N, H, W): every pixel's distance (in pixels) to the true road edge."""
+    maps = []
+    for m in gt.cpu().numpy().astype(np.uint8):
+        if m.min() == m.max():                  # all road or all background: there is no edge
+            maps.append(np.ones(m.shape, np.float32))
+            continue
+        maps.append(cv2.distanceTransform(m, cv2.DIST_L2, 5) + cv2.distanceTransform(1 - m, cv2.DIST_L2, 5))
+    return torch.from_numpy(np.stack(maps)).to(gt.device)
+
+
+def boundary_loss(logits: torch.Tensor, gt: torch.Tensor, dist: torch.Tensor, region: torch.Tensor) -> torch.Tensor:
+    """Boundary loss (Kervadec et al., 2019): a wrong pixel costs more the farther it is from the true edge.
+
+    Divided by the total distance inside `region`, so each mask's value is 0 (perfect) to 1. Returns shape (N,).
+    """
+    dist = dist * region
+    error = (logits.float().sigmoid() - gt).abs()
+    return (error * dist).sum(dim=(1, 2)) / dist.sum(dim=(1, 2)).clamp(min=1.0)
+
+
+def use_mask_loss(dice_weight: float = 0.0, boundary_weight: float = 0.0) -> None:
+    """Make every YOLO11-seg model in this process train its masks with BCE plus the weighted extra losses."""
 
     def calculate_segmentation_loss(self, fg_mask, masks, target_gt_idx, target_bboxes, batch_idx, proto,
                                     pred_masks, imgsz):
@@ -48,8 +71,16 @@ def use_dice_loss(weight: float) -> None:
 
             bce = F.binary_cross_entropy_with_logits(logits, gt, reduction="none")
             bce = crop_mask(bce, box).mean(dim=(1, 2)) / areas[i][fg]   # same as Ultralytics
-            dice = dice_loss(logits, gt, crop_mask(torch.ones_like(gt), box))
-            loss = loss + (bce + weight * dice).sum()
+            region = crop_mask(torch.ones_like(gt), box)
+            total = bce
+            if dice_weight:
+                total = total + dice_weight * dice_loss(logits, gt, region)
+            if boundary_weight:
+                ids, which = obj.unique(return_inverse=True)         # many anchors share one object
+                first = torch.stack([(which == k).nonzero()[0, 0] for k in range(len(ids))])
+                dist = edge_distance(gt[first])[which]
+                total = total + boundary_weight * boundary_loss(logits, gt, dist, region)
+            loss = loss + total.sum()
 
         return loss / fg_mask.sum()
 
