@@ -1,0 +1,9 @@
+# Weighted mask loss: 0.45 BCE + 0.25 Dice + 0.30 Boundary. Same data, model and settings as E07; only the weights differ.
+# Attach ONLY the dataset `road-dataset-merged` to the Kaggle notebook.
+extends: E07_bce_dice_boundary.yaml
+loss:
+  bce: 0.45
+  dice: 0.25
+  boundary: 0.30     # mask loss = bce * BCE + dice * Dice + boundary * Boundary
+train:
+  name: bce45_dice25_boundary30

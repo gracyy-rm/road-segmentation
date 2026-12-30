@@ -50,11 +50,12 @@ def main() -> None:
 
     loss_cfg = cfg.get("loss") or {}
     dice, boundary = float(loss_cfg.get("dice") or 0), float(loss_cfg.get("boundary") or 0)
-    if dice or boundary:
+    bce = float(loss_cfg.get("bce", 1.0))
+    if dice or boundary or bce != 1.0:
         from src.losses import use_mask_loss
 
-        use_mask_loss(dice, boundary)
-        print(f"[train] mask loss = BCE + {dice} * Dice + {boundary} * Boundary")
+        use_mask_loss(dice, boundary, bce)
+        print(f"[train] mask loss = {bce} * BCE + {dice} * Dice + {boundary} * Boundary")
 
     t0 = time.time()
     model = YOLO(model_cfg["weights"])

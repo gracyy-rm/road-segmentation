@@ -1,7 +1,7 @@
 """BCE + Dice + Boundary mask loss for YOLO11-seg.
 
-Ultralytics trains the instance masks with BCE only. `use_mask_loss(dice, boundary)` replaces that one method
-so each matched mask costs `BCE + dice * Dice + boundary * Boundary`, all measured inside the ground-truth box. Box, class and DFL losses
+Ultralytics trains the instance masks with BCE only. `use_mask_loss(dice, boundary, bce)` replaces that one method
+so each matched mask costs `bce * BCE + dice * Dice + boundary * Boundary`, all measured inside the ground-truth box. Box, class and DFL losses
 are untouched, and nothing custom is saved in best.pt, so the weights load without this file.
 
 Written against ultralytics 8.4 (`v8SegmentationLoss.calculate_segmentation_loss`).
@@ -46,8 +46,8 @@ def boundary_loss(logits: torch.Tensor, gt: torch.Tensor, dist: torch.Tensor, re
     return (error * dist).sum(dim=(1, 2)) / dist.sum(dim=(1, 2)).clamp(min=1.0)
 
 
-def use_mask_loss(dice_weight: float = 0.0, boundary_weight: float = 0.0) -> None:
-    """Make every YOLO11-seg model in this process train its masks with BCE plus the weighted extra losses."""
+def use_mask_loss(dice_weight: float = 0.0, boundary_weight: float = 0.0, bce_weight: float = 1.0) -> None:
+    """Make every YOLO11-seg model in this process train its masks with the weighted sum of BCE, Dice and Boundary."""
 
     def calculate_segmentation_loss(self, fg_mask, masks, target_gt_idx, target_bboxes, batch_idx, proto,
                                     pred_masks, imgsz):
@@ -72,7 +72,7 @@ def use_mask_loss(dice_weight: float = 0.0, boundary_weight: float = 0.0) -> Non
             bce = F.binary_cross_entropy_with_logits(logits, gt, reduction="none")
             bce = crop_mask(bce, box).mean(dim=(1, 2)) / areas[i][fg]   # same as Ultralytics
             region = crop_mask(torch.ones_like(gt), box)
-            total = bce
+            total = bce_weight * bce
             if dice_weight:
                 total = total + dice_weight * dice_loss(logits, gt, region)
             if boundary_weight:
