@@ -1,0 +1,8 @@
+# Step 9a: same model and settings as base_s, but trained on road_dataset_merged (one road polygon per image).
+# Attach ONLY the dataset `road-dataset-merged` to the Kaggle notebook (the notebook picks the first dataset it finds).
+extends: train_kaggle.yaml
+data:
+  dataset_dir: /kaggle/input/road-dataset-merged
+  copy_to: /kaggle/working/road_dataset_merged
+train:
+  name: base_s_merged

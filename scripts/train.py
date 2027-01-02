@@ -48,6 +48,15 @@ def main() -> None:
     import torch
     import ultralytics
 
+    loss_cfg = cfg.get("loss") or {}
+    dice, boundary = float(loss_cfg.get("dice") or 0), float(loss_cfg.get("boundary") or 0)
+    bce = float(loss_cfg.get("bce", 1.0))
+    if dice or boundary or bce != 1.0:
+        from src.losses import use_mask_loss
+
+        use_mask_loss(dice, boundary, bce)
+        print(f"[train] mask loss = {bce} * BCE + {dice} * Dice + {boundary} * Boundary")
+
     t0 = time.time()
     model = YOLO(model_cfg["weights"])
     results = model.train(data=str(data_yaml), device=device, **tr)

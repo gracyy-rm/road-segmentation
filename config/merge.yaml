@@ -1,0 +1,5 @@
+# Build data/road_dataset_merged: same images and split as road_dataset_split, one road polygon per image.
+source: data/road_dataset_split       # never modified
+output: data/road_dataset_merged
+min_area_frac: 0.002                  # drop pieces smaller than 0.2% of the image (they hold ~0.2% of road pixels)
+mode: hardlink

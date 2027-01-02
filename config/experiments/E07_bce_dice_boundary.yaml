@@ -1,0 +1,8 @@
+# BCE + Dice + Boundary mask loss. Same data, model and settings as E06; only the boundary term is added.
+# Attach ONLY the dataset `road-dataset-merged` to the Kaggle notebook.
+extends: E06_bce_dice.yaml
+loss:
+  dice: 1.0
+  boundary: 1.0      # mask loss = BCE + dice * Dice + boundary * Boundary
+train:
+  name: bce_dice_boundary
